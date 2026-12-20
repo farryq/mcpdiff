@@ -1,0 +1,59 @@
+{
+  "name": "@farryq/mcpdiff",
+  "version": "0.1.0",
+  "description": "Zero-dependency MCP tools/list snapshot diff & breaking-change detector for CI/CD (detects removed tools, newly required params, type changes, narrowed enums, and description rug-pulls).",
+  "type": "module",
+  "license": "MIT",
+  "author": "farryq",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farryq/mcpdiff.git"
+  },
+  "homepage": "https://github.com/farryq/mcpdiff#readme",
+  "bugs": {
+    "url": "https://github.com/farryq/mcpdiff/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "diff",
+    "breaking-changes",
+    "schema",
+    "snapshot",
+    "rug-pull",
+    "ai-agent",
+    "ci",
+    "sarif"
+  ],
+  "bin": {
+    "mcpdiff": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsup",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run build && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

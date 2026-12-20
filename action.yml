@@ -1,0 +1,71 @@
+name: "mcpdiff — MCP Tool Contract Diff"
+description: "Detect breaking changes and description rug-pulls between two MCP tools/list JSON snapshots."
+author: "farryq"
+branding:
+  icon: "git-pull-request"
+  color: "purple"
+
+inputs:
+  before:
+    description: "Path to baseline MCP tools/list JSON snapshot"
+    required: true
+  after:
+    description: "Path to candidate MCP tools/list JSON snapshot"
+    required: true
+  fail-on-breaking:
+    description: "Fail the workflow if breaking changes are detected (true/false)"
+    required: false
+    default: "true"
+  fail-on-description:
+    description: "Fail the workflow if tool descriptions changed (true/false)"
+    required: false
+    default: "false"
+  sarif-file:
+    description: "Optional output path for SARIF 2.1.0 report"
+    required: false
+    default: ""
+  markdown-summary:
+    description: "Append Markdown diff report to GITHUB_STEP_SUMMARY (true/false)"
+    required: false
+    default: "true"
+
+outputs:
+  breaking-count:
+    description: "Number of breaking changes detected"
+    value: ${{ steps.run.outputs.breaking_count }}
+  warning-count:
+    description: "Number of warnings detected"
+    value: ${{ steps.run.outputs.warning_count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run mcpdiff
+      id: run
+      shell: bash
+      run: |
+        set +e
+        ARGS=("${{ inputs.before }}" "${{ inputs.after }}")
+        if [ "${{ inputs.fail-on-breaking }}" = "true" ]; then
+          ARGS+=(--ci)
+        fi
+        if [ "${{ inputs.fail-on-description }}" = "true" ]; then
+          ARGS+=(--fail-on-desc)
+        fi
+
+        JSON_OUT=$(npx -y @farryq/mcpdiff "${ARGS[@]}" --format json)
+        EXIT_CODE=$?
+        BREAKING=$(echo "$JSON_OUT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.summary.breaking);")
+        WARNINGS=$(echo "$JSON_OUT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.summary.warnings);")
+        echo "breaking_count=$BREAKING" >> "$GITHUB_OUTPUT"
+        echo "warning_count=$WARNINGS" >> "$GITHUB_OUTPUT"
+
+        if [ "${{ inputs.markdown-summary }}" = "true" ]; then
+          npx -y @farryq/mcpdiff "${{ inputs.before }}" "${{ inputs.after }}" --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          npx -y @farryq/mcpdiff "${{ inputs.before }}" "${{ inputs.after }}" --format sarif > "${{ inputs.sarif-file }}" || true
+        fi
+
+        exit $EXIT_CODE
