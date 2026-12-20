@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { diffTools, extractTools, formatMarkdown, formatSarif, formatText } from "./diff.js";
+import { diffTools, extractTools, formatHtml, formatMarkdown, formatSarif, formatText } from "./diff.js";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 function printHelp(): void {
   console.log(`mcpdiff v${VERSION} — MCP tools/list snapshot diff & breaking-change detector
@@ -11,8 +11,10 @@ Usage:
   mcpdiff <before.json> <after.json> [options]
 
 Options:
-  --format <fmt>     Output format: text | json | markdown | sarif (default: text)
+  --format <fmt>     Output format: text | json | markdown | html | sarif (default: text)
   --markdown         Shortcut for --format markdown
+  --html             Shortcut for --format html
+  --out <file>       Write output to file instead of stdout
   --ci               Exit 1 if breaking changes (or rug-pull alerts) are found
   --fail-on-desc     Exit 1 if any tool/parameter description changed
   -h, --help         Show this help message
@@ -27,7 +29,8 @@ Accepted JSON formats:
 
 function main(): void {
   const args = process.argv.slice(2);
-  let format: "text" | "json" | "markdown" | "sarif" = "text";
+  let format: "text" | "json" | "markdown" | "html" | "sarif" = "text";
+  let outFile: string | undefined;
   let ci = false;
   let failOnDesc = false;
   const positional: string[] = [];
@@ -54,10 +57,22 @@ function main(): void {
       format = "markdown";
       continue;
     }
+    if (a === "--html") {
+      format = "html";
+      continue;
+    }
+    if (a === "--out") {
+      outFile = args[++i];
+      if (!outFile) {
+        console.error("Error: --out requires a file path.");
+        process.exit(2);
+      }
+      continue;
+    }
     if (a === "--format") {
       const next = args[++i];
-      if (next !== "text" && next !== "json" && next !== "markdown" && next !== "sarif") {
-        console.error(`Error: invalid --format "${next}". Use text, json, markdown, or sarif.`);
+      if (next !== "text" && next !== "json" && next !== "markdown" && next !== "html" && next !== "sarif") {
+        console.error(`Error: invalid --format "${next}". Use text, json, markdown, html, or sarif.`);
         process.exit(2);
       }
       format = next;
@@ -105,14 +120,23 @@ function main(): void {
 
   const report = diffTools(beforeTools, afterTools, beforeArg, afterArg);
 
+  let output = "";
   if (format === "json") {
-    console.log(JSON.stringify(report, null, 2));
+    output = JSON.stringify(report, null, 2);
   } else if (format === "markdown") {
-    console.log(formatMarkdown(report));
+    output = formatMarkdown(report);
+  } else if (format === "html") {
+    output = formatHtml(report);
   } else if (format === "sarif") {
-    console.log(JSON.stringify(formatSarif(report, VERSION), null, 2));
+    output = JSON.stringify(formatSarif(report, VERSION), null, 2);
   } else {
-    console.log(formatText(report));
+    output = formatText(report);
+  }
+
+  if (outFile) {
+    writeFileSync(resolve(outFile), output + "\n", "utf8");
+  } else {
+    console.log(output);
   }
 
   const descChanged = report.changes.some(

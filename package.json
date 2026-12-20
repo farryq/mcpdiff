@@ -1,6 +1,6 @@
 {
   "name": "@farryq/mcpdiff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency MCP tools/list snapshot diff & breaking-change detector for CI/CD (detects removed tools, newly required params, type changes, narrowed enums, and description rug-pulls).",
   "type": "module",
   "license": "MIT",

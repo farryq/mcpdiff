@@ -279,6 +279,9 @@ function diffSchema(
     if (bp.properties || ap.properties) {
       diffSchema(toolName, bp, ap, path, changes);
     }
+    if (bp.items || ap.items) {
+      diffSchema(toolName, bp.items, ap.items, `${path}[]`, changes);
+    }
   }
 }
 
@@ -413,7 +416,77 @@ export function formatMarkdown(report: DiffReport): string {
   return lines.join("\n");
 }
 
-export function formatSarif(report: DiffReport, toolVersion = "0.1.0"): Record<string, unknown> {
+export function formatHtml(report: DiffReport): string {
+  const esc = (s: string) =>
+    s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const badgeColor = (sev: ChangeSeverity) =>
+    sev === "breaking" ? "#ef4444" : sev === "warning" ? "#f59e0b" : "#38bdf8";
+
+  const rows = report.changes.length
+    ? report.changes
+        .map((c) => {
+          const target = c.path ? `${c.tool}.${c.path}` : c.tool;
+          return `<tr>
+  <td><span class="badge" style="background:${badgeColor(c.severity)}22;color:${badgeColor(c.severity)};border:1px solid ${badgeColor(c.severity)}55">${esc(c.severity.toUpperCase())}</span></td>
+  <td><code>${esc(c.code)}</code></td>
+  <td><code>${esc(target)}</code></td>
+  <td>${esc(c.message)}</td>
+</tr>`;
+        })
+        .join("\n")
+    : `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:24px">No changes detected.</td></tr>`;
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mcpdiff Report</title>
+<style>
+  body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:#0b1120; color:#e2e8f0; padding:32px; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  .sub { color:#94a3b8; margin-bottom:24px; font-size:14px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:24px; }
+  .card { background:#111827; border:1px solid #1e293b; border-radius:10px; padding:14px 16px; }
+  .card .k { font-size:12px; color:#94a3b8; text-transform:uppercase; letter-spacing:.04em; }
+  .card .v { font-size:24px; font-weight:700; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; background:#111827; border:1px solid #1e293b; border-radius:10px; overflow:hidden; font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #1e293b; vertical-align:top; }
+  th { background:#0f172a; color:#94a3b8; font-weight:600; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; background:#1e293b; padding:2px 5px; border-radius:4px; font-size:12px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>mcpdiff Contract Report</h1>
+  <div class="sub"><code>${esc(report.beforeLabel)}</code> → <code>${esc(report.afterLabel)}</code></div>
+  <div class="cards">
+    <div class="card"><div class="k">Tools Before</div><div class="v">${report.summary.toolsBefore}</div></div>
+    <div class="card"><div class="k">Tools After</div><div class="v">${report.summary.toolsAfter}</div></div>
+    <div class="card"><div class="k">Breaking</div><div class="v" style="color:#ef4444">${report.summary.breaking}</div></div>
+    <div class="card"><div class="k">Warnings</div><div class="v" style="color:#f59e0b">${report.summary.warnings}</div></div>
+    <div class="card"><div class="k">Info</div><div class="v" style="color:#38bdf8">${report.summary.info}</div></div>
+    <div class="card"><div class="k">Rug-Pulls</div><div class="v" style="color:#f43f5e">${report.summary.rugPullAlerts}</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Severity</th><th>Code</th><th>Tool / Param</th><th>Message</th></tr></thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>`;
+}
+
+export function formatSarif(report: DiffReport, toolVersion = "0.2.0"): Record<string, unknown> {
   const ruleMap = new Map<string, { id: string; shortDescription: { text: string } }>();
   for (const c of report.changes) {
     if (!ruleMap.has(c.code)) {

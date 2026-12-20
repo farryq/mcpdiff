@@ -3,6 +3,7 @@ export {
   diffTools,
   formatText,
   formatMarkdown,
+  formatHtml,
   formatSarif,
   type JsonSchema,
   type McpTool,

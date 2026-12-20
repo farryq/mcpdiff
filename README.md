@@ -12,7 +12,8 @@ Detects:
 ```bash
 npx @farryq/mcpdiff before.json after.json
 npx @farryq/mcpdiff before.json after.json --ci --format markdown
-npx @farryq/mcpdiff before.json after.json --format sarif > mcpdiff.sarif
+npx @farryq/mcpdiff before.json after.json --html --out mcpdiff.html
+npx @farryq/mcpdiff before.json after.json --format sarif --out mcpdiff.sarif
 ```
 
 Accepted JSON formats:
