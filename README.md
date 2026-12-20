@@ -1,5 +1,9 @@
 # @farryq/mcpdiff
 
+[![npm version](https://img.shields.io/npm/v/@farryq/mcpdiff.svg)](https://www.npmjs.com/package/@farryq/mcpdiff)
+[![CI](https://github.com/farryq/mcpdiff/actions/workflows/ci.yml/badge.svg)](https://github.com/farryq/mcpdiff/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Zero-dependency MCP `tools/list` snapshot diff & breaking-change detector for CI/CD.
 
 Detects:
@@ -32,6 +36,12 @@ Accepted JSON formats:
     fail-on-description: "false"
     sarif-file: mcpdiff.sarif
 ```
+
+## Related Tools
+
+- [`@farryq/toolmock`](https://github.com/farryq/toolmock) — Local mock MCP stdio server runner
+- [`@farryq/toolbudget`](https://github.com/farryq/toolbudget) — MCP tool-count & schema token budget gate
+- [`@farryq/mcpsync`](https://github.com/farryq/mcpsync) — Cross-client MCP config converter & sync CLI
 
 ## License
 
